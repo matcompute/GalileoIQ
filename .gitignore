@@ -1,0 +1,14 @@
+.dotnet-cli/
+.nuget/
+
+backend/data/
+backend/**/bin/
+backend/**/obj/
+
+frontend/.angular/
+frontend/dist/
+frontend/node_modules/
+
+*.user
+*.suo
+*.log

@@ -1,0 +1,372 @@
+<div class="shell">
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+  <div class="ambient ambient-c"></div>
+
+  <ng-container *ngIf="!session(); else workspace">
+    <main class="auth-layout">
+      <section class="brand-stage">
+        <p class="eyebrow">GALILEOIQ</p>
+        <h1>Grounded answers for the documents that run the business.</h1>
+        <p class="lede">
+          Contracts, invoices, procurement packs, and compliance policies stay searchable, comparable, and explainable in one
+          operating surface.
+        </p>
+
+        <div class="signal-grid">
+          <article class="signal-item">
+            <span class="signal-label">Citations</span>
+            <strong>Grounded Q&amp;A</strong>
+            <p>Every answer stays tied to source text instead of floating free.</p>
+          </article>
+          <article class="signal-item">
+            <span class="signal-label">Version intelligence</span>
+            <strong>Clause compare</strong>
+            <p>Spot renewal, liability, and jurisdiction changes without manual diffing.</p>
+          </article>
+          <article class="signal-item">
+            <span class="signal-label">Risk posture</span>
+            <strong>Actionable flags</strong>
+            <p>Expiring terms and elevated language surface immediately for review.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="auth-panel">
+        <div class="panel-heading">
+          <span class="panel-kicker">Portfolio demo access</span>
+          <h2>Enter the workspace</h2>
+        </div>
+
+        <div class="demo-switches">
+          <button type="button" class="demo-switch" *ngFor="let account of demoAccounts" (click)="chooseDemo(account.email)">
+            <span>{{ account.label }}</span>
+            <small>{{ account.role }}</small>
+          </button>
+        </div>
+
+        <form class="auth-form" (ngSubmit)="login()">
+          <label>
+            <span>Email</span>
+            <input [(ngModel)]="loginEmail" name="loginEmail" type="email" autocomplete="username" />
+          </label>
+
+          <label>
+            <span>Password</span>
+            <input [(ngModel)]="loginPassword" name="loginPassword" type="password" autocomplete="current-password" />
+          </label>
+
+          <button type="submit" class="primary-button" [disabled]="isAuthenticating()">
+            {{ isAuthenticating() ? 'Signing in...' : 'Sign in' }}
+          </button>
+        </form>
+
+        <p class="message info" *ngIf="infoMessage()">{{ infoMessage() }}</p>
+        <p class="message error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+      </section>
+    </main>
+  </ng-container>
+
+  <ng-template #workspace>
+    <main class="workspace-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark">GQ</div>
+          <div>
+            <p class="eyebrow">GALILEOIQ</p>
+            <h1>Document Intelligence Workspace</h1>
+          </div>
+        </div>
+
+        <div class="topbar-actions" *ngIf="session() as currentSession">
+          <div class="identity-chip" [style.border-color]="currentSession.accentColor">
+            <span>{{ currentSession.fullName }}</span>
+            <small>{{ currentSession.role }}</small>
+          </div>
+          <button type="button" class="ghost-button" (click)="logout()">Sign out</button>
+        </div>
+      </header>
+
+      <p class="banner info" *ngIf="infoMessage()">{{ infoMessage() }}</p>
+      <p class="banner error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+
+      <section class="metrics-row">
+        <article class="metric-card" *ngFor="let metric of metricCards()" [attr.data-tone]="metric.tone">
+          <span>{{ metric.label }}</span>
+          <strong>{{ metric.value }}</strong>
+        </article>
+      </section>
+
+      <section class="workspace-grid">
+        <aside class="tool-panel library-panel">
+          <div class="panel-heading compact">
+            <span class="panel-kicker">Library</span>
+            <h2>Document queue</h2>
+          </div>
+
+          <div class="filters">
+            <label>
+              <span>Query</span>
+              <input [(ngModel)]="libraryQuery" name="libraryQuery" placeholder="Search title, text, or counterparty" />
+            </label>
+
+            <div class="filter-row">
+              <label>
+                <span>Category</span>
+                <select [(ngModel)]="categoryFilter" name="categoryFilter">
+                  <option value="">All</option>
+                  <option *ngFor="let category of documentCategories.slice(1)" [value]="category">{{ category }}</option>
+                </select>
+              </label>
+
+              <label>
+                <span>Status</span>
+                <select [(ngModel)]="statusFilter" name="statusFilter">
+                  <option value="">All</option>
+                  <option *ngFor="let status of documentStatuses.slice(1)" [value]="status">{{ status }}</option>
+                </select>
+              </label>
+            </div>
+
+            <button type="button" class="ghost-button full" (click)="applyLibraryFilters()">Refresh library</button>
+          </div>
+
+          <div class="document-list">
+            <button
+              type="button"
+              class="document-row"
+              *ngFor="let document of documents(); trackBy: trackByDocument"
+              [class.active]="selectedDocument()?.id === document.id"
+              (click)="openDocument(document.id)">
+              <div class="document-row-head">
+                <strong>{{ document.title }}</strong>
+                <span class="status-pill" [attr.data-status]="document.status">{{ document.status }}</span>
+              </div>
+              <p>{{ document.counterparty }}</p>
+              <div class="document-row-meta">
+                <span>{{ document.category }}</span>
+                <span *ngIf="document.highRiskCount > 0">{{ document.highRiskCount }} high-risk</span>
+                <span *ngIf="isExpiringSoon(document)">Expiring soon</span>
+              </div>
+            </button>
+          </div>
+        </aside>
+
+        <section class="tool-panel detail-panel">
+          <ng-container *ngIf="selectedDocument() as document; else emptyState">
+            <div class="panel-heading compact">
+              <span class="panel-kicker">Document detail</span>
+              <h2>{{ document.title }}</h2>
+            </div>
+
+            <div class="detail-meta">
+              <span class="detail-chip">{{ document.category }}</span>
+              <span class="detail-chip">{{ document.counterparty }}</span>
+              <span class="detail-chip">{{ document.ownerName }}</span>
+              <span class="detail-chip" [attr.data-status]="document.status">{{ document.status }}</span>
+            </div>
+
+            <section class="summary-band">
+              <div>
+                <span class="summary-label">Summary</span>
+                <p>{{ document.summary }}</p>
+              </div>
+              <div class="date-stack">
+                <span>Effective {{ formatDate(document.effectiveDateUtc) }}</span>
+                <span>Expires {{ formatDate(document.expirationDateUtc) }}</span>
+              </div>
+            </section>
+
+            <section class="compare-band" *ngIf="document.versions.length > 1">
+              <div class="compare-controls">
+                <label>
+                  <span>Left version</span>
+                  <select [(ngModel)]="selectedComparisonLeftId" name="leftVersionId" (change)="updateComparison()">
+                    <option *ngFor="let version of selectedVersionOptions()" [value]="version.id">
+                      Version {{ version.versionNumber }}
+                    </option>
+                  </select>
+                </label>
+
+                <label>
+                  <span>Right version</span>
+                  <select [(ngModel)]="selectedComparisonRightId" name="rightVersionId" (change)="updateComparison()">
+                    <option *ngFor="let version of selectedVersionOptions()" [value]="version.id">
+                      Version {{ version.versionNumber }}
+                    </option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="compare-summary" *ngIf="comparison() as compare">
+                <p>{{ compare.overview }}</p>
+                <ul>
+                  <li *ngFor="let change of compare.changes | slice : 0 : 6">
+                    <span>{{ change.changeType }}</span>
+                    <p>{{ change.content }}</p>
+                  </li>
+                </ul>
+              </div>
+            </section>
+
+            <div class="detail-columns">
+              <section class="detail-block">
+                <div class="block-heading">
+                  <h3>Extracted fields</h3>
+                  <small>{{ document.extractedFields.length }} items</small>
+                </div>
+
+                <div class="field-grid">
+                  <article class="field-item" *ngFor="let field of document.extractedFields">
+                    <span>{{ field.fieldName }}</span>
+                    <strong>{{ field.fieldValue }}</strong>
+                    <small>{{ formatConfidence(field.confidenceScore) }}</small>
+                  </article>
+                </div>
+              </section>
+
+              <section class="detail-block">
+                <div class="block-heading">
+                  <h3>Risk flags</h3>
+                  <small>{{ document.riskFlags.length }} active</small>
+                </div>
+
+                <div class="risk-list">
+                  <article class="risk-item" *ngFor="let risk of document.riskFlags" [attr.data-severity]="risk.severity">
+                    <div>
+                      <span>{{ risk.type }}</span>
+                      <strong>{{ risk.message }}</strong>
+                    </div>
+                    <small>{{ risk.severity }}</small>
+                  </article>
+                </div>
+              </section>
+            </div>
+
+            <section class="detail-block source-block">
+              <div class="block-heading">
+                <h3>Latest source text</h3>
+                <small>{{ formatDateTime(document.uploadedAtUtc) }}</small>
+              </div>
+              <pre>{{ document.sourceText }}</pre>
+            </section>
+          </ng-container>
+        </section>
+
+        <aside class="tool-panel ai-panel">
+          <section class="panel-section">
+            <div class="panel-heading compact">
+              <span class="panel-kicker">AI search</span>
+              <h2>Semantic retrieval</h2>
+            </div>
+
+            <div class="stack-form">
+              <label>
+                <span>Search prompt</span>
+                <input [(ngModel)]="semanticQuery" name="semanticQuery" placeholder="Try renewal notice window or liability" />
+              </label>
+              <button type="button" class="ghost-button full" (click)="runSemanticSearch()">
+                {{ isSearching() ? 'Searching...' : 'Run search' }}
+              </button>
+            </div>
+
+            <div class="search-results">
+              <button type="button" class="search-result" *ngFor="let result of searchResults()" (click)="openDocument(result.documentId)">
+                <strong>{{ result.title }}</strong>
+                <span>{{ result.category }} &middot; {{ result.counterparty }}</span>
+                <p>{{ result.snippet }}</p>
+              </button>
+            </div>
+          </section>
+
+          <section class="panel-section" *ngIf="selectedDocument() as document">
+            <div class="panel-heading compact">
+              <span class="panel-kicker">AI copilot</span>
+              <h2>Ask selected document</h2>
+            </div>
+
+            <div class="stack-form">
+              <label>
+                <span>Question</span>
+                <textarea [(ngModel)]="question" name="question" rows="4"></textarea>
+              </label>
+              <button type="button" class="primary-button" (click)="askSelected()">Ask GalileoIQ</button>
+            </div>
+
+            <div class="answer-block" *ngIf="askAnswer() as answer">
+              <p>{{ answer.answer }}</p>
+              <div class="citation-list">
+                <article class="citation-item" *ngFor="let citation of answer.citations">
+                  <span>{{ citation.label }}</span>
+                  <p>{{ citation.snippet }}</p>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <div class="panel-heading compact">
+              <span class="panel-kicker">Ingest</span>
+              <h2>Add document</h2>
+            </div>
+
+            <form class="stack-form" (ngSubmit)="createDocument()">
+              <label>
+                <span>Title</span>
+                <input [(ngModel)]="ingestForm.title" name="ingestTitle" />
+              </label>
+
+              <div class="filter-row">
+                <label>
+                  <span>Category</span>
+                  <select [(ngModel)]="ingestForm.category" name="ingestCategory">
+                    <option *ngFor="let category of documentCategories.slice(1)" [value]="category">{{ category }}</option>
+                  </select>
+                </label>
+
+                <label>
+                  <span>Counterparty</span>
+                  <input [(ngModel)]="ingestForm.counterparty" name="ingestCounterparty" />
+                </label>
+              </div>
+
+              <label>
+                <span>Tags</span>
+                <input [(ngModel)]="ingestForm.tags" name="ingestTags" />
+              </label>
+
+              <div class="filter-row">
+                <label>
+                  <span>Effective</span>
+                  <input [(ngModel)]="ingestForm.effectiveDate" name="effectiveDate" type="date" />
+                </label>
+
+                <label>
+                  <span>Expiration</span>
+                  <input [(ngModel)]="ingestForm.expirationDate" name="expirationDate" type="date" />
+                </label>
+              </div>
+
+              <label>
+                <span>Source text</span>
+                <textarea [(ngModel)]="ingestForm.sourceText" name="ingestSourceText" rows="10"></textarea>
+              </label>
+
+              <button type="submit" class="primary-button" [disabled]="isLoading()">
+                {{ isLoading() ? 'Analyzing...' : 'Analyze document' }}
+              </button>
+            </form>
+          </section>
+        </aside>
+      </section>
+    </main>
+  </ng-template>
+</div>
+
+<ng-template #emptyState>
+  <div class="empty-state">
+    <h2>No document selected</h2>
+    <p>Choose a document from the queue or ingest a new one to start the analysis flow.</p>
+  </div>
+</ng-template>
+
