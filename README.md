@@ -76,16 +76,4 @@ Frontend:
 npm run build --prefix frontend
 ```
 
-## Engineering Notes
 
-- The backend is organized into `Domain`, `Application`, `Infrastructure`, and `Api` layers.
-- The frontend is structured as a focused product shell rather than a generated starter application.
-- The current query strategy uses split queries for multi-collection document loads to keep entity retrieval predictable.
-
-## Interview Discussion Points
-
-- layered service boundaries in .NET
-- explainable answer generation with citations
-- document ingestion and extraction tradeoffs
-- version comparison strategy for operational and legal records
-- migration path from local demo storage to a production document intelligence stack
